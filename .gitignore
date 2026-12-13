@@ -1,0 +1,15 @@
+venv/
+.env
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+
+# Local documentation backups
+*.backup.md
+
+# Backup and old files
+*.bak
+*.dump
+*.backup.*
+*.pre-redesign.*
