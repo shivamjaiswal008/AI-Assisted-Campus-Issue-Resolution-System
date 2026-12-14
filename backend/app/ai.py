@@ -57,6 +57,8 @@ TRAINING = {
     "Classroom Equipment": [
         "projector not working", "smart board touch not responding", "speaker and mic no sound",
         "lab computer not starting", "monitor screen blank", "keyboard and mouse missing", "printer not printing",
+        "cctv camera not working", "security camera offline", "surveillance camera not working",
+        "ip camera disconnected", "dvr not working", "nvr recording problem",
     ],
     "Other": [
         "lost item near gate", "parking problem", "library timing issue",
@@ -92,7 +94,24 @@ _counts = {c: Counter(t for line in lines for t in tokens(line)) for c, lines in
 _vocab = {t for counter in _counts.values() for t in counter}
 
 
+def _camera_category(text: str) -> str | None:
+    text = text.lower()
+
+    if not re.search(r"\b(cctv|camera|cameras|surveillance|dvr|nvr)\b", text):
+        return None
+
+    if re.search(r"\b(network|internet|wifi|wi-fi|ethernet|lan|router|connectivity)\b", text):
+        return "Wi-Fi / Network"
+
+    if re.search(r"\b(power|wiring|wire|electricity|voltage|adapter|socket|electrical)\b", text):
+        return "Electrical"
+
+    return "Classroom Equipment"
+
+
 def classify(text: str) -> tuple[str, float]:
+    if camera_category := _camera_category(text):
+        return camera_category, 0.99
     words = [t for t in tokens(text) if t in _vocab]
     if not words:
         return "Other", 0.0
@@ -201,6 +220,8 @@ def suggest(title: str, description: str, location: str, others: list) -> dict:
         # safety rule: an external model may not lower a safety-keyword complaint
         if level == "Urgent":
             result["priority"] = "Urgent"
+    if camera_category := _camera_category(text):
+        result["category"] = camera_category
     result["department"] = CATEGORIES[result["category"]]
     result["similar"] = similar(text, location, others)
     return result
